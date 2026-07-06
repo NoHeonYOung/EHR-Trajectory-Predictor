@@ -1,0 +1,54 @@
+#### general settings
+name: HGT_TaskAB_MIMIC4
+train_type: task-ab
+gpu_ids: '0'
+
+#### datasets
+datasets:
+  name: mimic4_taskab
+  graph_path: "./data/graphs/mimic4_taskab.pkl"
+  labels_path: "./data/graphs/mimic4_taskab_labels.pkl"
+  temporal_features_path: "./data/graphs/mimic4_taskab_temporal_features.pkl"
+  splits_path: "./data/graphs/mimic4_taskab_splits.pkl"
+
+#### Checkpoint settings
+checkpoint:
+  path: "./checkpoints/HGT_TaskAB_MIMIC4"
+  save_checkpoint_freq: 2
+
+#### Optimizer settings
+optimizer:
+  opt_method: "ADAM"
+  lr: 0.003
+  weight_decay: 0.005
+
+#### GNN settings
+GNN:
+  name: "HGT"
+  num_layers: 2
+  in_dim: 128
+  hidden_dim: 128
+  num_heads: 2
+  feat_drop: 0.001
+  temporal_dim: 16   # 5 labs x 3 features (recent3 mean, rate of change, std) + shared delta_t
+
+#### training settings: learning rate scheme, loss, optimizer
+train:
+  num_epochs: 500
+  batch_size: 4096
+  losses:
+    task_a: "CE"
+    task_b: "focal"
+  focal_gamma: 2.0
+  # criterion for the best-checkpoint (checkpoints/.../best_model.pt): average of
+  # both tasks' validation "roc_auc" or "pr_auc"
+  best_metric: "roc_auc"
+
+#### logging settings:
+logging:
+  tags: [
+    "MIMIC4",
+    "TaskA",
+    "TaskB"
+  ]
+  mode: disabled # offline, disabled, online

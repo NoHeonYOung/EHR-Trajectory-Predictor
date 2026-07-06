@@ -1,28 +1,30 @@
-from pathlib import Path
-
+from preprocess import Preprocessor
 from construct_graph import GraphConstructor
-
-from utils import ordered_yaml
-
-import yaml
+from utils import load_config
+from cli_args import parse_preprocess_args, apply_preprocess_overrides
 
 
 def main():
-    opt_path = "construct_graph/MIMIC4.yml"
-    opt_path = Path("./configs") / opt_path
-    with open(opt_path, mode='r') as f:
-        loader, _ = ordered_yaml()
-        config = yaml.load(f, loader)
-        print(f"Loaded configs from {opt_path}")
+    args = parse_preprocess_args()
+    config = load_config(args.config)
+    config = apply_preprocess_overrides(config, args)
+
+    preprocessor = Preprocessor(config)
+    preprocessor.run()
 
     graph_constructor = GraphConstructor(config)
-
-    graph_constructor.load_mimic()
+    graph_constructor.load_processed()
     graph_constructor.construct_graph()
-    graph_constructor.set_tasks()
-    graph_constructor.initialize_features()
+
+    temporal_feat, labels = graph_constructor.build_temporal_features_and_labels(
+        preprocessor.temporal_feature_cols
+    )
+    splits = graph_constructor.build_splits()
+
     graph_constructor.save_graph()
-    graph_constructor.save_mimic_dataset()
+    graph_constructor.save_temporal_features(temporal_feat)
+    graph_constructor.save_labels(labels)
+    graph_constructor.save_splits(splits)
 
 
 if __name__ == '__main__':

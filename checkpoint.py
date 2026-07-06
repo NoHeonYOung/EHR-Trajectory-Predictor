@@ -46,6 +46,11 @@ class CheckpointManager:
             path = self.path
         return path / "training_stats.json"
 
+    def get_best_model_file(self, path: Optional[Path] = None) -> Path:
+        if path is None:
+            path = self.path
+        return path / "best_model.pt"
+
     def save_config(self, config: Dict) -> None:
         config_json = json.dumps(config, indent=4)
         with self.get_config_file().open("wt") as tf:
@@ -87,6 +92,13 @@ class CheckpointManager:
         path = self.get_model_file(self.version)
         state_dicts = torch.load(path)
         return state_dicts
+
+    def save_best_model(self, state_dict: Dict[str, torch.Tensor]) -> None:
+        """Save the best-so-far model, separate from the rolling per-epoch checkpoint."""
+        torch.save(state_dict, self.get_best_model_file())
+
+    def load_best_model(self) -> Dict[str, torch.Tensor]:
+        return torch.load(self.get_best_model_file())
 
     def save_version(self, version: int) -> None:
         with self.get_version_file().open("wt") as tf:

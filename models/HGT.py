@@ -1,4 +1,3 @@
-import dgl
 import math
 import torch
 import torch.nn as nn
@@ -98,33 +97,28 @@ class HGTLayer(nn.Module):
 
 
 class HGT(GNN):
-    def __init__(self, G, n_inp, n_hid, n_out, n_layers, n_heads, tasks, causal, dropout, use_norm=True):
+    def __init__(self, G, n_inp, n_hid, n_layers, n_heads, tasks, dropout, temporal_dim: int = 0, use_norm=True):
 
         self.n_heads = n_heads
         self.use_norm = use_norm
         self.ntypes = G.ntypes
         self.etypes = G.etypes
 
-        super(HGT, self).__init__(n_inp, n_hid, n_out, n_layers, F.relu, dropout, tasks, causal)
+        super(HGT, self).__init__(n_inp, n_hid, n_layers, F.relu, dropout, tasks, temporal_dim)
 
         self.adapt_ws = nn.ModuleList()
         for t in range(len(G.ntypes)):
             self.adapt_ws.append(nn.Linear(n_inp, n_hid))
 
-    def forward(self, g, out_key, task):
-
+    def forward(self, g, out_key, task, temporal_feat=None):
         logits = self.get_logit(g)
         self.embeddings = torch.cat(list(logits.values()))
-        out = self.out[task](logits[out_key])
 
-        if self.causal:
-            feat_rand = self.get_logit(g, causal=True)
-            feat_interv = {k: logits[k] + feat_rand[k] for k in feat_rand.keys()}
-            out_interv = self.out[task](feat_interv[out_key])
-            feat_rand = torch.cat(list(feat_rand.values()))
-            return out, feat_rand, out_interv
+        visit_emb = logits[out_key]
+        if temporal_feat is not None:
+            visit_emb = torch.cat([visit_emb, temporal_feat], dim=-1)
 
-        return out
+        return self.out[task](visit_emb)
 
     def get_layers(self):
         layers = nn.ModuleList()
@@ -133,10 +127,9 @@ class HGT(GNN):
 
         return layers
 
-    def get_logit(self, g, h=None, causal=False):
-        layers = self.layers if not causal else self.rand_layers
+    def get_logit(self, g, h=None):
         for n_id, ntype in enumerate(self.ntypes):
             g.nodes[ntype].data['h'] = F.gelu(self.adapt_ws[n_id](g.nodes[ntype].data['feat']))
         for i in range(self.n_layers):
-            layers[i](g, 'h', 'h')
+            self.layers[i](g, 'h', 'h')
         return g.ndata['h']

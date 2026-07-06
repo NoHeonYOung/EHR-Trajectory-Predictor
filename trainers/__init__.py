@@ -3,12 +3,9 @@ from __future__ import division
 from __future__ import print_function
 
 from .trainer import Trainer
-from .train_gnn import GNNTrainer
-from .train_causal_gnn import CausalGNNTrainer
-from .train_causal_gnn_st import CausalSTGNNTrainer
-from .train_baselines import BaselinesTrainer
+from .train_task_ab import TaskABTrainer
 
 __all__ = [
     'Trainer',
-    'GNNTrainer',
+    'TaskABTrainer',
 ]

@@ -1,7 +1,30 @@
 raw: "physionet.org/mimiciv/hosp"
-dataset_name: "mimic4_dp"  # d: +diagnosis table; p: + procedure table
-processed_path: "./data/dataset_objects/"
+dataset_name: "mimic4_taskab"
+processed_path: "./data/processed/"
 graph_output_path: "./data/graphs/"
 
-all_stays_path: "./data/root/all_stays.csv"
-all_diagnoses_path: "./data/root/all_diagnoses.csv"
+task_windows:
+  task_a_days: 365
+  task_b_days: 180
+
+# MIMIC-IV d_labitems itemids used for temporal feature engineering. No vitals/BP
+# table is read (only patients, admissions, diagnoses_icd, prescriptions, labevents
+# are in scope), so blood-pressure rise is not part of the Task B label.
+labs:
+  glucose: 50931
+  hba1c: 50852
+  creatinine: 50912
+  sodium: 50983
+  potassium: 50971
+
+hba1c_rise_threshold: 0.5
+
+drug_keywords:
+  antihypertensive: ["lisinopril", "losartan", "amlodipine", "metoprolol", "hydrochlorothiazide", "atenolol", "valsartan", "enalapril", "carvedilol", "diltiazem"]
+  antidiabetic: ["metformin", "insulin", "glipizide", "glyburide", "sitagliptin", "glimepiride", "pioglitazone"]
+
+split:
+  train: 0.7
+  val: 0.15
+  test: 0.15
+  seed: 612

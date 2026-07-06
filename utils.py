@@ -6,10 +6,6 @@ except ImportError:
 
 from collections import OrderedDict
 
-import numpy as np
-
-from pyhealth.metrics import binary_metrics_fn, multilabel_metrics_fn, multiclass_metrics_fn
-
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -39,38 +35,3 @@ def load_config(name, config_dir="./configs/"):
         config = yaml.load(f, loader)
         print(f"Loaded configs from {config_path}")
     return config
-
-
-def metrics(outputs, targets, t, prefix="tr"):
-
-    if t in ["mort_pred", "readm"]:
-        met = binary_metrics_fn(
-            targets.detach().cpu().numpy(),
-            outputs.softmax(1)[:, 1].detach().cpu().numpy(),
-            metrics=["accuracy", "roc_auc", "f1", "pr_auc"]
-        )
-    elif t == "los":
-        met = multiclass_metrics_fn(
-            targets.detach().cpu().numpy(),
-            outputs.softmax(1).detach().cpu().numpy(),
-            metrics=["roc_auc_weighted_ovo", "f1_weighted", "accuracy"]
-        )
-    elif t == "drug_rec":
-        met = multilabel_metrics_fn(
-            targets.detach().cpu().numpy(),
-            outputs.detach().cpu().numpy(),
-            metrics=["roc_auc_samples", "pr_auc_samples", "accuracy", "f1_weighted", "jaccard_weighted"]
-        )
-    else:
-        raise ValueError
-
-    met = {f"{prefix}_{k}": v for k, v in met.items()}
-    return met
-    #
-    # return {
-    #     # f"{prefix}_prec": precision,
-    #     # f"{prefix}_recall": recall,
-    #     f"{prefix}_accuracy": accuracy,
-    #     f"{prefix}_auroc": aucroc,
-    #     f"{prefix}_f1": f1
-    # }
